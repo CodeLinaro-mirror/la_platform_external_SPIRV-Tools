@@ -1488,6 +1488,9 @@ bool FactorAddMulsOpnds(uint32_t factor0_0, uint32_t factor0_1,
       IRContext::kAnalysisDefUse | IRContext::kAnalysisInstrToBlockMapping);
   Instruction* new_add_inst = ir_builder.AddBinaryOp(
       inst->type_id(), inst->opcode(), factor0_1, factor1_1);
+  if (!new_add_inst) {
+    return false;
+  }
   inst->SetOpcode(inst->opcode() == spv::Op::OpFAdd ? spv::Op::OpFMul
                                                     : spv::Op::OpIMul);
   inst->SetInOperands({{SPV_OPERAND_TYPE_ID, {factor0_0}},
@@ -1998,6 +2001,15 @@ FoldingRule FMixFeedingExtract() {
     bool use_x = false;
 
     assert(a_const->type()->AsFloat());
+
+    const analysis::Type* type =
+        context->get_type_mgr()->GetType(inst->type_id());
+    uint32_t width = ElementWidth(type);
+    if (width != 32 && width != 64) {
+      // We won't support folding half float values.
+      return false;
+    }
+
     double element_value = a_const->GetValueAsDouble();
     if (element_value == 0.0) {
       use_x = true;
@@ -2466,7 +2478,7 @@ FoldingRule RedundantFDiv() {
 }
 
 FoldingRule RedundantFMod() {
-  return [](IRContext* context, Instruction* inst,
+  return [](IRContext*, Instruction* inst,
             const std::vector<const analysis::Constant*>& constants) {
     assert(inst->opcode() == spv::Op::OpFMod &&
            "Wrong opcode.  Should be OpFMod.");
@@ -2477,25 +2489,11 @@ FoldingRule RedundantFMod() {
     }
 
     FloatConstantKind kind0 = getFloatConstantKind(constants[0]);
-    FloatConstantKind kind1 = getFloatConstantKind(constants[1]);
 
     if (kind0 == FloatConstantKind::Zero) {
       inst->SetOpcode(spv::Op::OpCopyObject);
       inst->SetInOperands(
           {{SPV_OPERAND_TYPE_ID, {inst->GetSingleWordInOperand(0)}}});
-      return true;
-    }
-
-    if (kind1 == FloatConstantKind::One) {
-      auto type = context->get_type_mgr()->GetType(inst->type_id());
-      std::vector<uint32_t> zero_words;
-      zero_words.resize(ElementWidth(type) / 32);
-      auto const_mgr = context->get_constant_mgr();
-      auto zero = const_mgr->GetConstant(type, std::move(zero_words));
-      auto zero_id = const_mgr->GetDefiningInstruction(zero)->result_id();
-
-      inst->SetOpcode(spv::Op::OpCopyObject);
-      inst->SetInOperands({{SPV_OPERAND_TYPE_ID, {zero_id}}});
       return true;
     }
 
