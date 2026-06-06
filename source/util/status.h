@@ -1,4 +1,4 @@
-// Copyright (c) 2017 Google Inc.
+// Copyright (c) 2025 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,18 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "source/enum_string_mapping.h"
-
-#include <algorithm>
-#include <cassert>
-#include <cstring>
-#include <string>
-#include <unordered_map>
-
-#include "source/extensions.h"
+#ifndef SOURCE_UTIL_STATUS_H_
+#define SOURCE_UTIL_STATUS_H_
 
 namespace spvtools {
+namespace utils {
 
-#include "enum_string_mapping.inc"
+// The result of processing a module.
+enum class Status {
+  Failure = 0x0,
+  SuccessWithChange = 0x10,
+  SuccessWithoutChange = 0x11
+};
 
+}  // namespace utils
 }  // namespace spvtools
+
+#endif  // SOURCE_UTIL_STATUS_H_
