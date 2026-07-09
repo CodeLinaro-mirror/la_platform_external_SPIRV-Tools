@@ -12,6 +12,7 @@ package {
     default_visibility: [
         "//external/OpenCL-CTS",
         "//external/clvk",
+        "//external/vulkan-shader-profiler",
     ],
     default_applicable_licenses: ["SPIRV-Tools_license"],
 }
